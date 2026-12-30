@@ -56,7 +56,7 @@ namespace NMaier.SimpleDlna.FileMediaServer
         if (CachedCover == null && !LoadCoverFromCache()) {
           MaybeInit();
         }
-        return CachedCover;
+        return CachedCover ?? FindArtwork("folder.jpg", "Folder.jpg");
       }
     }
 

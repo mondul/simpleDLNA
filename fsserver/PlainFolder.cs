@@ -9,6 +9,13 @@ namespace NMaier.SimpleDlna.FileMediaServer
 {
   internal class PlainFolder : VirtualFolder, IMetaInfo
   {
+    /// <summary>
+    ///   Windows keeps these in the root of every drive. Deleted files were
+    ///   served when a whole drive was shared.
+    /// </summary>
+    private static readonly string[] systemFolders =
+      {"$RECYCLE.BIN", "System Volume Information"};
+
     private readonly DirectoryInfo dir;
 
     internal PlainFolder(FileServer server, VirtualFolder parent, DirectoryInfo dir)
@@ -55,13 +62,14 @@ namespace NMaier.SimpleDlna.FileMediaServer
 
     private PlainFolder TryGetFolder(FileServer server, DirectoryInfo d)
     {
+      if (systemFolders.Contains(d.Name, StringComparer.OrdinalIgnoreCase)) {
+        return null;
+      }
       try {
         return new PlainFolder(server, this, d);
       }
       catch (Exception ex) {
-        if (!d.Name.Equals("System Volume Information")) {
-          server.Warn("Failed to access folder", ex);
-        }
+        server.Warn("Failed to access folder", ex);
         return null;
       }
     }

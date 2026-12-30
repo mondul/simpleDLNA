@@ -51,6 +51,11 @@ namespace NMaier.SimpleDlna.FileMediaServer
       file = aFile;
     }
 
+    /// <summary>
+    ///   Made from an image kept beside the media, not from the media itself.
+    /// </summary>
+    internal bool IsArtwork { get; set; }
+
     private byte[] Bytes
     {
       get {

@@ -53,7 +53,12 @@ namespace NMaier.SimpleDlna.FileMediaServer
               continue;
             }
             file.LoadCover();
-            using (var k = file.Cover.CreateContentStream()) {
+            var cover = file.Cover;
+            if (cover is Cover {IsArtwork: true}) {
+              // Never stored, so making it now would be wasted.
+              continue;
+            }
+            using (var k = cover.CreateContentStream()) {
               k.ReadByte();
             }
           }

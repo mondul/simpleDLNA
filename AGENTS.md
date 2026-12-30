@@ -106,6 +106,9 @@ Management; `PackageReference` items in projects carry no `Version`).
   (`server/Types`) applies them in order when the tree is loaded.
 - **Metadata cache.** `fsserver/FileStore.cs` keeps each file's metadata and
   cover in a LiteDB database, encoded by `fsserver/Files/MediaSerializer.cs`.
+- **Info files and artwork.** `fsserver/Files/NfoInfo.cs` reads `.nfo` files,
+  `BaseFile.FindArtwork` finds pictures beside the media. Neither goes into
+  the metadata cache, which is only checked against the media file itself.
 - **Configuration file.** `sdlna/Configuration.cs` holds the model,
   validation and loading/saving; `sdlna/ServerCommand.cs` the `--server`
   commands.

@@ -181,6 +181,30 @@ namespace NMaier.SimpleDlna.FileMediaServer
       }
     }
 
+    /// <summary>
+    ///   The first of these images that exists beside the file. Not put in the
+    ///   cache, which would not notice when the image changes.
+    /// </summary>
+    protected Cover FindArtwork(params string[] names)
+    {
+      foreach (var name in names) {
+        var image = new FileInfo(System.IO.Path.Combine(Item.DirectoryName, name));
+        if (image.Exists && image.Length != 0) {
+          return new Cover(image) {IsArtwork = true};
+        }
+      }
+      return null;
+    }
+
+    /// <summary>
+    ///   Called when a scan reuses this item, since files beside it may have
+    ///   changed although it did not.
+    /// </summary>
+    internal virtual void ForgetLocalMetadata()
+    {
+      comparableTitle = null;
+    }
+
     protected bool LoadCoverFromCache()
     {
       CachedCover = Server.GetCover(this);

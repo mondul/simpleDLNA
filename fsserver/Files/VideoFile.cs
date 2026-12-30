@@ -28,6 +28,8 @@ namespace NMaier.SimpleDlna.FileMediaServer
 
     private bool initialized;
 
+    private NfoInfo nfo;
+
     private Subtitle subTitle;
 
     private string title;
@@ -72,11 +74,14 @@ namespace NMaier.SimpleDlna.FileMediaServer
       }
     }
 
+    public override IMediaCoverResource Cover =>
+      (IMediaCoverResource)FindArtwork() ?? base.Cover;
+
     public IEnumerable<string> MetaActors
     {
       get {
         MaybeInit();
-        return actors;
+        return Nfo.Actors ?? actors;
       }
     }
 
@@ -84,7 +89,7 @@ namespace NMaier.SimpleDlna.FileMediaServer
     {
       get {
         MaybeInit();
-        return description;
+        return Nfo.Description ?? description;
       }
     }
 
@@ -92,7 +97,7 @@ namespace NMaier.SimpleDlna.FileMediaServer
     {
       get {
         MaybeInit();
-        return director;
+        return Nfo.Director ?? director;
       }
     }
 
@@ -100,7 +105,8 @@ namespace NMaier.SimpleDlna.FileMediaServer
     {
       get {
         MaybeInit();
-        return duration;
+        // The file's own length is exact; the .nfo file's often whole minutes.
+        return duration ?? Nfo.Duration;
       }
     }
 
@@ -108,10 +114,11 @@ namespace NMaier.SimpleDlna.FileMediaServer
     {
       get {
         MaybeInit();
-        if (string.IsNullOrWhiteSpace(genre)) {
+        var rv = Nfo.Genre ?? genre;
+        if (string.IsNullOrWhiteSpace(rv)) {
           throw new NotSupportedException();
         }
-        return genre;
+        return rv;
       }
     }
 
@@ -136,20 +143,23 @@ namespace NMaier.SimpleDlna.FileMediaServer
       get {
         MaybeInit();
         var rv = base.Properties;
-        if (description != null) {
-          rv.Add("Description", description);
+        if (MetaDescription != null) {
+          rv.Add("Description", MetaDescription);
         }
-        if (actors != null && actors.Length != 0) {
-          rv.Add("Actors", string.Join(", ", actors));
+        var allActors = Nfo.Actors ?? actors;
+        if (allActors != null && allActors.Length != 0) {
+          rv.Add("Actors", string.Join(", ", allActors));
         }
-        if (director != null) {
-          rv.Add("Director", director);
+        if (MetaDirector != null) {
+          rv.Add("Director", MetaDirector);
         }
-        if (duration != null) {
-          rv.Add("Duration", duration.Value.FormatDuration());
+        var length = MetaDuration;
+        if (length != null) {
+          rv.Add("Duration", length.Value.FormatDuration());
         }
-        if (genre != null) {
-          rv.Add("Genre", genre);
+        var anyGenre = Nfo.Genre ?? genre;
+        if (anyGenre != null) {
+          rv.Add("Genre", anyGenre);
         }
         if (width != null && height != null) {
           rv.Add(
@@ -160,6 +170,13 @@ namespace NMaier.SimpleDlna.FileMediaServer
         return rv;
       }
     }
+
+    /// <summary>
+    ///   Kept apart from the fields read from the video, which are cached: the
+    ///   cache is only checked against the video, so it would go on serving
+    ///   what a changed .nfo file used to say.
+    /// </summary>
+    private NfoInfo Nfo => nfo ?? (nfo = NfoInfo.Read(Item));
 
     public Subtitle Subtitle
     {
@@ -181,11 +198,33 @@ namespace NMaier.SimpleDlna.FileMediaServer
     public override string Title
     {
       get {
-        if (!string.IsNullOrWhiteSpace(title)) {
-          return $"{base.Title} — {title}";
+        var info = Nfo;
+        if (info.IsMovie && info.Title != null) {
+          return info.Title;
         }
-        return base.Title;
+        var name = info.EpisodeName ?? base.Title;
+        var detail = info.Title ?? title;
+        return string.IsNullOrWhiteSpace(detail) ? name : $"{name} — {detail}";
       }
+    }
+
+    public override void LoadCover()
+    {
+      if (FindArtwork() == null) {
+        base.LoadCover();
+      }
+    }
+
+    internal override void ForgetLocalMetadata()
+    {
+      base.ForgetLocalMetadata();
+      nfo = null;
+    }
+
+    private Cover FindArtwork()
+    {
+      var name = System.IO.Path.GetFileNameWithoutExtension(Item.Name);
+      return FindArtwork(name + "-poster.jpg", name + "-thumb.jpg");
     }
 
     internal void Serialize(BinaryWriter writer)

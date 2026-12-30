@@ -17,6 +17,7 @@ See [the github page](http://nmaier.github.io/simpleDLNA/) for more details and 
 - [Views](#views)
 - [Restrictions](#restrictions)
 - [Thumbnails and ffmpeg](#thumbnails-and-ffmpeg)
+- [Info files and artwork](#info-files-and-artwork)
 - [Testing](#testing)
 - [Project layout](#project-layout)
 
@@ -402,6 +403,26 @@ Thumbnails and ffmpeg
 Thumbnailing video files and reading their duration requires
 [ffmpeg](https://ffmpeg.org/) on `PATH`, in `FFMPEG_HOME`, or beside the
 `sdlna` executable. Image and audio handling have no external dependencies.
+
+Info files and artwork
+---
+
+Files that media managers such as Kodi keep beside the media are used when
+they exist:
+
+| File | Used for |
+|---|---|
+| `<video name>.nfo` | Title, plot, genre, director, actors and, if the video doesn't tell, length of a film or episode |
+| `tvshow.nfo`, in the episode's folder or up to two folders above | Name of the show, and genre and actors if the episode has none |
+| `<video name>-poster.jpg`, else `<video name>-thumb.jpg` | Picture of the video, instead of a frame from it |
+| `folder.jpg` | Picture of the audio files in the folder that have none embedded |
+
+Episodes are listed as `Show S01E02 — Title`, which the `series` view
+recognises. A changed `.nfo` file is noticed at the next rescan, at most about
+half an hour later, or after a restart.
+
+The `$RECYCLE.BIN` and `System Volume Information` folders of Windows drives
+are never served.
 
 Testing
 ---

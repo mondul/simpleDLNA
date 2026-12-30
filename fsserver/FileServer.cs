@@ -461,6 +461,7 @@ namespace NMaier.SimpleDlna.FileMediaServer
       if (item != null &&
           item.InfoDate == info.LastWriteTimeUtc &&
           item.InfoSize == info.Length) {
+        item.ForgetLocalMetadata();
         return item;
       }
 
